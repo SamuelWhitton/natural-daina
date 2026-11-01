@@ -901,9 +901,14 @@
    ++ removeLast *-> [Maybe<[&E]>] {
       [Maybe<[ListNode<[&E]>]>] last = \.last:get;
    } -> \last:isOrElse (*([ListNode<[&E]>] node) -> [Maybe<[&E]>] {
-         \.last:set \node:previous;
+         [Variable<[Maybe<[ListNode<[&E]>]>]>] prevNode = \node:previous;
+         \.last:set \prevNode:get;
          [Natural] length = \.length:get;
          \.length:set \[Natural]:clampTo0 \length:subtracting \[Natural]:as ##1##;
+         [Boolean] lastNode = \length:isEqualTo \[Natural]:as ##1##;
+         \lastNode:ifOrElse *{
+            \.first:set \[Maybe<[ListNode<[&E]>]>]:nothing;
+         } *{};
       } -> \[Maybe<[?]>]:as \node:value) (*->\[Maybe<[&E]>]:nothing)
 
    ++ append *([&E] value) {

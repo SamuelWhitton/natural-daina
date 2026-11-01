@@ -429,7 +429,14 @@
    |++ errors *-> [List<[Error]>] {} -> .errors
 
    |++ addError *([Error] error) {
-      \.errors:append error;
+      [Maybe<[Error]>] maybeLastError = \.errors:removeLast;
+      \maybeLastError:isOrElse *([Error] lastError) {
+         \.errors:append lastError;
+         [Boolean] sameContext = \lastError:sameContextAs error;
+         \sameContext:ifOrElse *{} *\.errors:append error;
+      } *{
+         \.errors:append error;
+      };
    }
 
    |++ pushScope *{
