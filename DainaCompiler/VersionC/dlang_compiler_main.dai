@@ -555,6 +555,12 @@
       [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
    } -> (\[Error]:errorWithContext (\[String]:as ##Input type does not match expected type##) context)
 
+   :: requiresConcreteClassToReferenceClassMethod *([SourcePosition] position) -> [Error] {
+      [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
+   } -> (\[Error]:errorWithContext (\[String]:as ##Requires concrete class to reference class method##) context)
+
+   
+
 
    
    
@@ -2537,6 +2543,7 @@ import std.stdio;writeln("B::");
          };
       };
       \:ifTypeMethod *([DainaType] type, [DainaGeneralIdentifier] identifier) {
+         \type:analyze analyzer;
          [Maybe<[?]>] maybeMethod = \:findMethod analyzer type identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \[Boolean]:or (\method:isTypeMethod) (\method:isConstructorMethod);
          \maybeMethod:isOrElse *([Method] methodResult) {
             [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
@@ -2775,7 +2782,9 @@ import std.stdio;writeln("B::");
 
    - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method]>] {
       [DainaClassIdentifier] rootClass = \(\owner:get) [:[DainaTypeEnum<[]>]] {
-         \$~> \[DainaTypeEnum<[]>]:default *-> \[DainaClassIdentifier]:base;
+         \$~> \[DainaTypeEnum<[]>]:default *->[DainaClassIdentifier]{
+            \analyzer:addError (\[Error]:requiresConcreteClassToReferenceClassMethod (\methodID:position));
+         }-> \[DainaClassIdentifier]:base;
          |++ classAndGenerics *([DainaClassIdentifier] id, [List<[[DainaTypeEnum<['A]>]->['A]]>] generics) -> id
       };
    } -> \:recursive_findMethod analyzer rootClass owner methodID inputTypes chooseMethod

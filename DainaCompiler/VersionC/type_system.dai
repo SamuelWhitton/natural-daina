@@ -211,6 +211,20 @@
       \:set *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics className (\[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty);
    }
 
+   
+   ++ analyze *([DainaAnalyzerScope<[DainaExpression]>] analyzer) {
+      [[[DainaTypeEnum<['A]>]->['A]]->] setType = :set;
+      \(\:get) [:[DainaTypeEnum<[]>]] {
+         \$~> \[DainaTypeEnum<[]>]:default *{};
+         |++ inferredSelfContext *{
+            \setType \analyzer:selfContextType;
+         }
+         |++ inferredParentContext *([Natural] parentID){
+            \setType \analyzer:parentContextType parentID;
+         }
+      };
+   }
+
    |++ parse *([Parser] parser) {
       \$parse parser;
       \[O]:ifElse (\[Token]:equals (\parser:token) \[Token]:squareBracketOpen)@@ifOrElse@@ *{
@@ -361,6 +375,13 @@
    ++ addError [[Error]->]
    ++ pushScope [->]
    ++ popScope [->]
+
+   @asdf
+   ++ enterAnonymousClass [[List<[&TYPE]>]->]
+   ++ leaveAnonymousClass [->]
+
+   ++ selfContextType [->[&TYPE]] @ [?:]
+   ++ parentContextType [[Natural]->[&TYPE]] @ [?$] [?$$] [?$$$]
    ++ findLocalObject [[&GENERAL_ID]->[&OBJECT_DECLARATION]]
    ++ addLocalObject [[&OBJECT_DECLARATION]->]
    ++ findInstanceObject [[&GENERAL_ID]->[&OBJECT_DECLARATION]]
@@ -438,6 +459,30 @@
          \.errors:append error;
       };
    }
+
+   |++ selfContextType *->[[DainaTypeEnum<['A]>]->['A]] {
+      [Variable<[[DainaTypeEnum<['A]>]->['A]]>] varSelfContextType = \[Variable<[?]>]:as *([DainaTypeEnum<["A]>] e) -> \e:root;
+      [DainaClass] selfClass = \.classInScope:get;
+      \selfClass:isEntryPointOrRegularClass *([DainaDependancyStructure] dependancyStructure, [DainaExpression] entryPointMethod) { 
+      } *([DainaClassIdentifier] className, [List<[DainaType]>] inheritedParentTypes, [Index<[DainaObjectDeclaration]>] instanceObjects, [List<[DainaClassMethod<[DainaExpression]>]>] classMethods, [List<[DainaCompilerInjection]>] compilerInjections) {
+         @[DainaGenericDeclarationList] genericDeclarationList = \selfClass:genericDeclarationList; TODO
+         \varSelfContextType:set *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics className (\[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty);
+      };
+   } -> \varSelfContextType:get
+
+   |++ parentContextType *([Natural] parentID)->[[DainaTypeEnum<['A]>]->['A]] {
+      [Variable<[[DainaTypeEnum<['A]>]->['A]]>] varParentContextType = \[Variable<[?]>]:as *([DainaTypeEnum<["A]>] e) -> \e:root;
+      [DainaClass] selfClass = \.classInScope:get;
+      \selfClass:isEntryPointOrRegularClass *([DainaDependancyStructure] dependancyStructure, [DainaExpression] entryPointMethod) { 
+      } *([DainaClassIdentifier] className, [List<[DainaType]>] inheritedParentTypes, [Index<[DainaObjectDeclaration]>] instanceObjects, [List<[DainaClassMethod<[DainaExpression]>]>] classMethods, [List<[DainaCompilerInjection]>] compilerInjections) {
+         [List<[DainaType]>] parentTypes = \:parentsOfClass className;
+         [Maybe<[DainaType]>] maybeParentType = \parentTypes:atIndex parentID;
+         \maybeParentType:isOrElse *([DainaType] parentType) {
+            \varParentContextType:set \parentType:get;
+         } *{};
+      };
+   } -> \varParentContextType:get
+
 
    |++ pushScope *{
       @\[Debug]:log (\[String]:as ##asdfPPPush:\n##);
