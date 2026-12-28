@@ -388,6 +388,7 @@
    ++ findClassMethod [[&CLASS_ID][&GENERAL_ID][Maybe<[List<[&TYPE]>]>][[&CLASS_METHOD]->[Boolean]]->[Maybe<[&CLASS_METHOD]>]]
    ++ parentsOfClass [[&CLASS_ID]->[List<[&TYPE]>]]
    ++ instantiateWithGenerics [[&TYPE][&CLASS_ID][List<[&TYPE]>]->[&TYPE]]
+   ++ constructorOutputFromTypeMethodInvocation [[&TYPE]->[&TYPE]]
 }
 
 [DainaAnalyzerScope<DainaExpression> :[AnalyzerScope<[DainaType][DainaClassIdentifier][DainaGeneralIdentifier][DainaClassMethod<[&DainaExpression]>][DainaObjectDeclaration]>]] (@[DainaClassIdentifier][&DainaClass]
@@ -540,6 +541,20 @@
       @\[Debug]:log (\[String]:as ##asdfl2:\n##);
    } -> instantiated
 
+   |++ constructorOutputFromTypeMethodInvocation *([DainaType] invokedMethodType) -> [DainaType] {
+      [?] convertInferredToMethodGeneric = :convertInferredToMethodGeneric;
+      [List<[DainaType]>] constructorOutputType = \(\invokedMethodType:get) [:[DainaTypeEnum<[DainaType]>]] {
+         \$~> \[DainaTypeEnum<[DainaType]>]:default *-> invokedMethodType;
+         |++ classAndGenerics *([DainaClassIdentifier] classID, [List<[[DainaTypeEnum<['A]>]->['A]]>] rawGenerics) -> [List<[DainaType]>] {
+            [List<[[DainaTypeEnum<['A]>]->['A]]>] generics = \[List<[DainaType]>]:empty;
+            [Variable<[Natural]>] genericNumberTracker = \[Variable<[?]>]:as \[Natural]:as ##0##;
+            \rawGenerics:iterate *([[DainaTypeEnum<['A]>]->['A]] rawGeneric) {
+               \generics:append \convertInferredToMethodGeneric rawGeneric genericNumberTracker;
+            };
+         } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics classID generics
+      };
+   } -> constructorOutputType
+
    |++ instantiateWithGenerics *([DainaType] typeToInstantiate, [DainaClassIdentifier] classID, [List<[DainaType]>] rawGenerics) -> [DainaType] {
       [List<[DainaType]>] generics = \[List<[DainaType]>]:empty;
       [Variable<[Natural]>] genericNumberTracker = \[Variable<[?]>]:as \[Natural]:as ##0##;
@@ -603,7 +618,7 @@
             [Natural] current = \currentGeneric:get;
             \currentGeneric:set \current:adding \[Natural]:as ##1##;
             [String] currentAsString = \[String]:stringFormatOf current;
-         } -> *([DainaTypeEnum<["A]>] e) -> \e:methodGeneric current \[DainaGeneralIdentifier]:as \currentAsString:appending \[String]:as ##?##
+         } -> *([DainaTypeEnum<["A]>] e) -> \e:methodGeneric (\[Natural]:as ##1##) \[DainaGeneralIdentifier]:as \currentAsString:appending \[String]:as ##?##
          |++ inferredMethodContext *->original
          |++ inferredSelfContext *->original
          |++ inferredParentContext *->original

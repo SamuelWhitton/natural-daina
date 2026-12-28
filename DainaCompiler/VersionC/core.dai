@@ -554,7 +554,7 @@
 
 [Loops] (Sequence, Natural, Variable, Boolean, Maybe)
 {
-   :: iterate *([Sequence<['E]>] sequence, [[Natural]['E]->] getNext) {
+   :: iterate *([Sequence<["E]>] sequence, [[Natural]["E]->] getNext) {
       [Variable<[Natural]>] currentIndex = \[Variable<[?]>]:as \[Natural]:as ##0##;
       \[?:]:while ((*->((\index:isLessThan \sequence:length)!{[Natural] index = \currentIndex:get}))) *{
          {
@@ -565,7 +565,7 @@
             \currentIndex:set \index:adding (\[Natural]:as ##1##);
          }!{
             [Natural] index = \currentIndex:get;
-            [Maybe<['E]>] element = \sequence:atIndex index;
+            [Maybe<["E]>] element = \sequence:atIndex index;
          }
       }
    }

@@ -2551,9 +2551,14 @@ import std.stdio;writeln("B::");
             [DainaType] methodType = \methodResult:type;
             [DainaType] invokedMethodType = \isConstructorMethod:ifOrElse (*->\(\methodType:get) [:[DainaTypeEnum<[DainaType]>]] {
                \$~> \[DainaTypeEnum<[]>]:default *->methodType
-               |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] inputTypes, [[DainaTypeEnum<['A]>]->['A]] outputType)
-                  -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes \type:get
+               |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] inputTypes, [[DainaTypeEnum<['A]>]->['A]] outputType) -> [DainaType] {
+                  [DainaType] constructorOutputType = \analyzer:constructorOutputFromTypeMethodInvocation type;
+               } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes \constructorOutputType:get
             }) (*->methodType);
+                  \[Debug]:log (\identifier:content);
+                  \[Debug]:log (\[String]:as ## :TM: ##);
+                  \[Debug]:log \invokedMethodType:description;
+                  \[Debug]:log (\[String]:as ##\n##);
             \determineType invokedMethodType;
          } *{
             \analyzer:addError \[Error]:cannotFindTypeMethod \identifier:position;
@@ -2680,6 +2685,11 @@ import std.stdio;writeln("B::");
             \evaluatedTypeMatches:ifOrElse *{
                \declaration:inferType evaluatedType;
                \analyzer:addLocalObject declaration;
+                  [DainaGeneralIdentifier] id = \declaration:identifier;
+                  \[Debug]:log (\id:content);
+                  \[Debug]:log (\[String]:as ## : ##);
+                  \[Debug]:log \evaluatedType:description;
+                  \[Debug]:log (\[String]:as ##\n##);
             } *{
                \analyzer:addError \[Error]:declaredTypeDoesNotMatchAssignedExpression \declaration:position;
             };
@@ -2783,6 +2793,7 @@ import std.stdio;writeln("B::");
    - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method]>] {
       [DainaClassIdentifier] rootClass = \(\owner:get) [:[DainaTypeEnum<[]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *->[DainaClassIdentifier]{
+            @\[Debug]:log \owner:description;
             \analyzer:addError (\[Error]:requiresConcreteClassToReferenceClassMethod (\methodID:position));
          }-> \[DainaClassIdentifier]:base;
          |++ classAndGenerics *([DainaClassIdentifier] id, [List<[[DainaTypeEnum<['A]>]->['A]]>] generics) -> id
@@ -2794,7 +2805,7 @@ import std.stdio;writeln("B::");
          \$~> \[DainaTypeEnum<[]>]:default *-> \[DainaClassIdentifier]:base;
          |++ classAndGenerics *([DainaClassIdentifier] id, [] _) -> id
       };
-      [List<[DainaType]>] generics = \(\owner:get) [:[DainaTypeEnum<[DainaType]>]] {
+      [List<[DainaType]>] generics = \(\owner:get) [:[DainaTypeEnum<[List<[DainaType]>]>]] {
          \$~> \[DainaTypeEnum<[DainaType]>]:default *-> \[List<[DainaType]>]:empty;
          |++ classAndGenerics *([] _, [List<[[DainaTypeEnum<['A]>]->['A]]>] generics) -> [List<[DainaType]>] {
             [List<[DainaType]>] genericTypes = \[List<[DainaType]>]:empty;
