@@ -2786,9 +2786,41 @@ import std.stdio;writeln("B::");
    }
 
    - instantiateMethodGenerics *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [[DainaTypeEnum<['A]>]->['A]] type, [SourcePosition] source, [Index<[[DainaTypeEnum<['A]>]->['A]]>] indexedGenerics) -> [[DainaTypeEnum<['A]>]->['A]] {
-@asdfasdfasdf
 
-   } -> type
+      [?] instantiateMethodGenerics = :instantiateMethodGenerics;
+      [[List<[[DainaTypeEnum<['A]>]->['A]]>]->[List<[[DainaTypeEnum<['A]>]->['A]]>]] instantiateList = *([List<[[DainaTypeEnum<['A]>]->['A]]>] typeList) -> [List<[[DainaTypeEnum<['A]>]->['A]]>] {
+         [List<[[DainaTypeEnum<['A]>]->['A]]>] instantiated = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+         \typeList:iterate *([[DainaTypeEnum<['A]>]->['A]] typeEnum) {
+            \instantiated:append \instantiateMethodGenerics analyzer typeEnum source indexedGenerics;
+         }
+      } -> instantiated;
+
+      [[DainaTypeEnum<['A]>]->['A]] instantiatedType = \type [:[DainaTypeEnum<[[DainaTypeEnum<['A]>]->['A]]>]] {
+         \$~> \[DainaTypeEnum<[[DainaTypeEnum<['A]>]->['A]]>]:default *->type;
+         |++ classAndGenerics *([DainaClassIdentifier] id, [List<[[DainaTypeEnum<['A]>]->['A]]>] generics) 
+            -> *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics id \instantiateList generics
+         |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] expectedInputTypes, [[DainaTypeEnum<['A]>]->['A]] expectedOutputType)
+            -> *([DainaTypeEnum<["A]>] e) -> \e:method (\instantiateList expectedInputTypes) (\instantiateMethodGenerics analyzer expectedOutputType source indexedGenerics)
+         |++ disjoint *([List<[[DainaTypeEnum<['A]>]->['A]]>] subtypes)
+            -> *([DainaTypeEnum<["A]>] e) -> \e:disjoint (\instantiateList subtypes)
+         |++ methodGeneric *([Natural] level, [DainaGeneralIdentifier] id) -> [[DainaTypeEnum<['A]>]->['A]] {  
+            [Boolean] baselineGeneric = \level:isEqualTo \[Natural]:as ##1##;
+            [[DainaTypeEnum<['A]>]->['A]] replacingType = \baselineGeneric:ifOrElse (*->[[DainaTypeEnum<['A]>]->['A]]{
+                  [Maybe<[[DainaTypeEnum<['A]>]->['A]]>] maybeIndexedGeneric = \indexedGenerics:get (\id:content);
+               }->(\maybeIndexedGeneric:isOrElse (*(e)->e) *->type))
+               (*->type);
+         } -> replacingType
+      };
+
+      @@\[Debug]:log (\[String]:as ##INMG -> ##);
+      [DainaType] dType = \[DainaType]:as type;
+      [DainaType] dTypeInst = \[DainaType]:as instantiatedType;
+                  \[Debug]:log \dType:description;
+                  \[Debug]:log (\[String]:as ## -> ##);
+                  \[Debug]:log \dTypeInst:description;
+                  \[Debug]:log (\[String]:as ##\n##);@@
+
+   } -> instantiatedType
 
    - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method]>] {
       [DainaClassIdentifier] rootClass = \(\owner:get) [:[DainaTypeEnum<[]>]] {
