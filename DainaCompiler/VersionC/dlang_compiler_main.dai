@@ -2552,7 +2552,7 @@ import std.stdio;writeln("B::");
             [DainaType] invokedMethodType = \isConstructorMethod:ifOrElse (*->\(\methodType:get) [:[DainaTypeEnum<[DainaType]>]] {
                \$~> \[DainaTypeEnum<[]>]:default *->methodType
                |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] inputTypes, [[DainaTypeEnum<['A]>]->['A]] outputType) -> [DainaType] {
-                  [DainaType] constructorOutputType = \analyzer:constructorOutputFromTypeMethodInvocation type;
+                  [DainaType] constructorOutputType = \analyzer:constructorOutputFromType type;
                } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes \constructorOutputType:get
             }) (*->methodType);
                   \[Debug]:log (\identifier:content);

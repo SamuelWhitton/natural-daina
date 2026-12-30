@@ -388,7 +388,7 @@
    ++ findClassMethod [[&CLASS_ID][&GENERAL_ID][Maybe<[List<[&TYPE]>]>][[&CLASS_METHOD]->[Boolean]]->[Maybe<[&CLASS_METHOD]>]]
    ++ parentsOfClass [[&CLASS_ID]->[List<[&TYPE]>]]
    ++ instantiateWithGenerics [[&TYPE][&CLASS_ID][List<[&TYPE]>]->[&TYPE]]
-   ++ constructorOutputFromTypeMethodInvocation [[&TYPE]->[&TYPE]]
+   ++ constructorOutputFromType [[&TYPE]->[&TYPE]]
 }
 
 [DainaAnalyzerScope<DainaExpression> :[AnalyzerScope<[DainaType][DainaClassIdentifier][DainaGeneralIdentifier][DainaClassMethod<[&DainaExpression]>][DainaObjectDeclaration]>]] (@[DainaClassIdentifier][&DainaClass]
@@ -434,6 +434,7 @@
    [Index<[Index<[List<[DainaClassMethod<[DainaExpression]>]>]>]>] methodsPerClass
    [Variable<[Index<[DainaObjectDeclaration]>]>] instanceObjects
    [List<[Index<[DainaObjectDeclaration]>]>] localObjectScopeStack
+   [Variable<[Natural]>] nextAnonymousGeneric
 {
    ~ new *{
       .errors = \[List<[Error]>]:empty;
@@ -444,6 +445,8 @@
       .methodsPerClass = \[Index<[?]>]:empty;
       .instanceObjects = \[Variable<[?]>]:as \[Index<[?]>]:empty;
       .localObjectScopeStack = \[List<[?]>]:empty;
+      .nextAnonymousGeneric = \[Variable<[?]>]:as \[Natural]:as ##0##;
+
    }
 
    |++ hasErrors *-> [Boolean] {} -> (\[Boolean]:not (\0:isEqualTo (\.errors:length)) !{[Natural] 0 = (\[Natural]:as ##0##)})
@@ -541,15 +544,14 @@
       @\[Debug]:log (\[String]:as ##asdfl2:\n##);
    } -> instantiated
 
-   |++ constructorOutputFromTypeMethodInvocation *([DainaType] invokedMethodType) -> [DainaType] {
+   |++ constructorOutputFromType *([DainaType] invokedMethodType) -> [DainaType] {
       [?] convertInferredToMethodGeneric = :convertInferredToMethodGeneric;
       [List<[DainaType]>] constructorOutputType = \(\invokedMethodType:get) [:[DainaTypeEnum<[DainaType]>]] {
          \$~> \[DainaTypeEnum<[DainaType]>]:default *-> invokedMethodType;
          |++ classAndGenerics *([DainaClassIdentifier] classID, [List<[[DainaTypeEnum<['A]>]->['A]]>] rawGenerics) -> [List<[DainaType]>] {
             [List<[[DainaTypeEnum<['A]>]->['A]]>] generics = \[List<[DainaType]>]:empty;
-            [Variable<[Natural]>] genericNumberTracker = \[Variable<[?]>]:as \[Natural]:as ##0##;
             \rawGenerics:iterate *([[DainaTypeEnum<['A]>]->['A]] rawGeneric) {
-               \generics:append \convertInferredToMethodGeneric rawGeneric genericNumberTracker;
+               \generics:append \convertInferredToMethodGeneric rawGeneric;
             };
          } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics classID generics
       };
@@ -557,9 +559,8 @@
 
    |++ instantiateWithGenerics *([DainaType] typeToInstantiate, [DainaClassIdentifier] classID, [List<[DainaType]>] rawGenerics) -> [DainaType] {
       [List<[DainaType]>] generics = \[List<[DainaType]>]:empty;
-      [Variable<[Natural]>] genericNumberTracker = \[Variable<[?]>]:as \[Natural]:as ##0##;
       \rawGenerics:iterate *([DainaType] rawGeneric) {
-         \generics:append \[DainaType]:as \:convertInferredToMethodGeneric (\rawGeneric:get) genericNumberTracker;
+         \generics:append \[DainaType]:as \:convertInferredToMethodGeneric (\rawGeneric:get);
       };
 
       [Maybe<[DainaType]>] maybeInstantiated = \[Maybe<[DainaType]>]:if *([[DainaType]->] instantiate) {
@@ -595,8 +596,8 @@
       };
    } -> \maybeInstantiated:isOrElse (*(a)->a) *->typeToInstantiate
 
-   - convertInferredToMethodGeneric *([[DainaTypeEnum<['A]>]->['A]] original, [Variable<[Natural]>] currentGeneric) -> [[DainaTypeEnum<['A]>]->['A]] {
-      [[[DainaTypeEnum<['A]>]->['A]]->[[DainaTypeEnum<['A]>]->['A]]] convertSingular = *([[DainaTypeEnum<['A]>]->['A]] type) -> \:convertInferredToMethodGeneric type currentGeneric;
+   - convertInferredToMethodGeneric *([[DainaTypeEnum<['A]>]->['A]] original) -> [[DainaTypeEnum<['A]>]->['A]] {
+      [[[DainaTypeEnum<['A]>]->['A]]->[[DainaTypeEnum<['A]>]->['A]]] convertSingular = *([[DainaTypeEnum<['A]>]->['A]] type) -> \:convertInferredToMethodGeneric type;
       [[List<[[DainaTypeEnum<['A]>]->['A]]>]->[List<[[DainaTypeEnum<['A]>]->['A]]>]] convertList = *([List<[[DainaTypeEnum<['A]>]->['A]]>] typeList) -> [List<[[DainaTypeEnum<['A]>]->['A]]>] {
          [List<[[DainaTypeEnum<['A]>]->['A]]>] converted = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
          \typeList:iterate *([[DainaTypeEnum<['A]>]->['A]] typeEnum) {
@@ -615,8 +616,8 @@
          |++ methodGeneric *->original
          |++ dataSegment *->original
          |++ inferred *->[[DainaTypeEnum<['A]>]->['A]] {
-            [Natural] current = \currentGeneric:get;
-            \currentGeneric:set \current:adding \[Natural]:as ##1##;
+            [Natural] current = \.nextAnonymousGeneric:get;
+            \.nextAnonymousGeneric:set \current:adding \[Natural]:as ##1##;
             [String] currentAsString = \[String]:stringFormatOf current;
          } -> *([DainaTypeEnum<["A]>] e) -> \e:methodGeneric (\[Natural]:as ##1##) \[DainaGeneralIdentifier]:as \currentAsString:appending \[String]:as ##?##
          |++ inferredMethodContext *->original
@@ -670,6 +671,10 @@
          } *{
             [Maybe<[?]>] firstInStack = \.localObjectScopeStack:atIndex \[Natural]:as ##0##;
             \firstInStack:isOrElse *([Index<[DainaObjectDeclaration]>] firstScope) {
+               [DainaType] localObjectType = \localObjectDeclaration:type;
+               \localObjectType:analyze ^;
+               \localObjectType:set \:convertInferredToMethodGeneric \localObjectType:get;
+               \localObjectDeclaration:inferType localObjectType;
                \firstScope:set (\identifier:content) \[Maybe<[?]>]:as localObjectDeclaration;
             } *{
                \:addError \[Error]:internalInconsistency \[String]:as ##scope not pushed##;
@@ -905,6 +910,7 @@
 
             };
             
+            \.nextAnonymousGeneric:set \[Natural]:as ##0##;
 
             \class:analyze ^;
          };
