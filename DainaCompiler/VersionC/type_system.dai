@@ -388,7 +388,6 @@
    ++ findClassMethod [[&CLASS_ID][&GENERAL_ID][Maybe<[List<[&TYPE]>]>][[&CLASS_METHOD]->[Boolean]]->[Maybe<[&CLASS_METHOD]>]]
    ++ parentsOfClass [[&CLASS_ID]->[List<[&TYPE]>]]
    ++ instantiateWithGenerics [[&TYPE][&CLASS_ID][List<[&TYPE]>]->[&TYPE]]
-   ++ constructorOutputFromType [[&TYPE]->[&TYPE]]
 }
 
 [DainaAnalyzerScope<DainaExpression> :[AnalyzerScope<[DainaType][DainaClassIdentifier][DainaGeneralIdentifier][DainaClassMethod<[&DainaExpression]>][DainaObjectDeclaration]>]] (@[DainaClassIdentifier][&DainaClass]
@@ -544,23 +543,9 @@
       @\[Debug]:log (\[String]:as ##asdfl2:\n##);
    } -> instantiated
 
-   |++ constructorOutputFromType *([DainaType] invokedMethodType) -> [DainaType] {
-      [?] convertInferredToMethodGeneric = :convertInferredToMethodGeneric;
-      [List<[DainaType]>] constructorOutputType = \(\invokedMethodType:get) [:[DainaTypeEnum<[DainaType]>]] {
-         \$~> \[DainaTypeEnum<[DainaType]>]:default *-> invokedMethodType;
-         |++ classAndGenerics *([DainaClassIdentifier] classID, [List<[[DainaTypeEnum<['A]>]->['A]]>] rawGenerics) -> [List<[DainaType]>] {
-            [List<[[DainaTypeEnum<['A]>]->['A]]>] generics = \[List<[DainaType]>]:empty;
-            \rawGenerics:iterate *([[DainaTypeEnum<['A]>]->['A]] rawGeneric) {
-               \generics:append \convertInferredToMethodGeneric rawGeneric;
-            };
-         } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics classID generics
-      };
-   } -> constructorOutputType
-
-   |++ instantiateWithGenerics *([DainaType] typeToInstantiate, [DainaClassIdentifier] classID, [List<[DainaType]>] rawGenerics) -> [DainaType] {
-      [List<[DainaType]>] generics = \[List<[DainaType]>]:empty;
-      \rawGenerics:iterate *([DainaType] rawGeneric) {
-         \generics:append \[DainaType]:as \:convertInferredToMethodGeneric (\rawGeneric:get);
+   |++ instantiateWithGenerics *([DainaType] typeToInstantiate, [DainaClassIdentifier] classID, [List<[DainaType]>] generics) -> [DainaType] {
+      \generics:iterate *([DainaType] generic) {
+         \generic:set \:convertInferredToMethodGeneric (\generic:get);
       };
 
       [Maybe<[DainaType]>] maybeInstantiated = \[Maybe<[DainaType]>]:if *([[DainaType]->] instantiate) {

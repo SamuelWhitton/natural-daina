@@ -2549,11 +2549,21 @@ import std.stdio;writeln("B::");
             [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
             [Boolean] isConstructorMethod = \method:isConstructorMethod;
             [DainaType] methodType = \methodResult:type;
+            [List<[DainaType]>] instantiatedGenerics = \methodResult:instantiatedGenerics;
             [DainaType] invokedMethodType = \isConstructorMethod:ifOrElse (*->\(\methodType:get) [:[DainaTypeEnum<[DainaType]>]] {
                \$~> \[DainaTypeEnum<[]>]:default *->methodType
                |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] inputTypes, [[DainaTypeEnum<['A]>]->['A]] outputType) -> [DainaType] {
-                  [DainaType] constructorOutputType = \analyzer:constructorOutputFromType type;
-               } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes \constructorOutputType:get
+                  @[DainaType] constructorOutputType = \analyzer:constructorOutputFromType type; 
+                  [[DainaTypeEnum<['A]>]->['A]] constructorOutputType = \(\type:get) [:[DainaTypeEnum<[[DainaTypeEnum<['A]>]->['A]]>]] {
+                     \$~> \[DainaTypeEnum<[DainaType]>]:default *-> \type:get;
+                     |++ classAndGenerics *([DainaClassIdentifier] classID, [List<[[DainaTypeEnum<['A]>]->['A]]>] rawGenerics) -> [List<[DainaType]>] {
+                        [List<[[DainaTypeEnum<['A]>]->['A]]>] generics = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+                        \instantiatedGenerics:iterate *([DainaType] instantiatedGeneric) {
+                           \generics:append \instantiatedGeneric:get;
+                        };
+                     } -> *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics classID generics
+                  };
+               } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes constructorOutputType
             }) (*->methodType);
                   \[Debug]:log (\identifier:content);
                   \[Debug]:log (\[String]:as ## :TM: ##);
@@ -2851,6 +2861,7 @@ import std.stdio;writeln("B::");
          \foundMethod:set \[Maybe<[Method]>]:as [:[Method]] {
             |++ method *->ownerMethod
             |++ type *->instantiatedMethodType
+            |++ instantiatedGenerics *->generics
          };
       } *{
          [List<[?]>] parents = \analyzer:parentsOfClass classID;
@@ -2875,6 +2886,7 @@ import std.stdio;writeln("B::");
 [Method] (DainaClassMethod, DainaExpression, DainaType) {
    ++ method [->[DainaClassMethod<[DainaExpression]>]]
    ++ type [->[DainaType]]
+   ++ instantiatedGenerics [->[List<[DainaType]>]]
 }
 
 
