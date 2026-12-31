@@ -559,6 +559,10 @@
       [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
    } -> (\[Error]:errorWithContext (\[String]:as ##Requires concrete class to reference class method##) context)
 
+   :: couldNotInferTypeOfInvokedExpression *([SourcePosition] position) -> [Error] {
+      [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
+   } -> (\[Error]:errorWithContext (\[String]:as ##Could not infer type of invoked expression##) context)
+
    
 
 
@@ -1884,6 +1888,7 @@ import std.stdio;writeln("B::");
          Debug
       )
    [Variable<[Maybe<[DainaType]>]>] evaluatedType
+   [Variable<[Maybe<[DainaType]>]>] inferredType
 
    [DainaType] outputType
    [[[List<[DainaExpression]>]->]->] ifStatementGroup
@@ -1928,6 +1933,7 @@ import std.stdio;writeln("B::");
    ~ base *{
       \$~base;
       .evaluatedType = \[Variable<[?]>]:as \[Maybe<[DainaType]>]:nothing;
+      .inferredType = \[Variable<[?]>]:as \[Maybe<[DainaType]>]:nothing;
 
       .ifStatementGroup = *([[List<[DainaExpression]>]->]get){};
       .ifDataSegment = *([]a){};
@@ -1952,7 +1958,21 @@ import std.stdio;writeln("B::");
       .ifMethodSelfReference = *([]a){};
    }
 
-   ++ evaluatedType .evaluatedType:get
+   ++ type *->[Maybe<[DainaType]>] {
+      [Variable<[?]>] type = \[Variable<[?]>]:as \[Maybe<[DainaType]>]:nothing;
+      [Maybe<[DainaType]>] maybeEvaluatedType = \.evaluatedType:get;
+      \maybeEvaluatedType:isOrElse *([DainaType] evaluatedType){
+         \type:set \[Maybe<[?]>]:as evaluatedType;
+      } *{
+         [Maybe<[DainaType]>] maybeInferredType = \.inferredType:get;
+         \maybeInferredType:isOrElse *([DainaType] inferredType){
+            \type:set \[Maybe<[?]>]:as inferredType;
+         } *{
+            \:inferType;
+            \type:set \.inferredType:get;
+         };
+      };
+   } -> \type:get
 
    @@++ toBase *{
       .ifStatementGroup = *([[List<[DainaExpression]>]->]get){};
@@ -2215,7 +2235,7 @@ import std.stdio;writeln("B::");
                };
                \[Loops]:until *([->] stop) {
                   \[O]:ifElse (\[DainaClassMethod<[DainaExpression]>]:isFirstToken (\parser:token)) *{
-                     [DainaClassMethod<[DainaExpression]>] classMethod = \[DainaClassMethod<[DainaExpression]>]:base ([DainaExpression]:base) (*([Parser] p, [DainaExpression] e){\e:parse p}) ([DainaExpression]:isFirstToken) *([DainaExpression]e)->\e:evaluatedType;
+                     [DainaClassMethod<[DainaExpression]>] classMethod = \[DainaClassMethod<[DainaExpression]>]:base ([DainaExpression]:base) (*([Parser] p, [DainaExpression] e){\e:parse p}) ([DainaExpression]:isFirstToken) *([DainaExpression]e)->\e:type;
                      \classMethod:parse parser;
                      \classMethods:append classMethod;
                   } stop;
@@ -2446,6 +2466,228 @@ import std.stdio;writeln("B::");
       };@@
    }
 
+   - inferType *{
+      [[DainaType]->] determineType = *([DainaType] type) {
+         \.inferredType:set \[Maybe<[DainaType]>]:as type;
+      };
+      \determineType \[DainaType]:inferred;
+      \:ifWithPrologueStatement *([DainaExpression] prelogue, [DainaExpression] prologue) {
+         [Maybe<[DainaType]>] maybePrologueType = \prologue:type;
+         [Maybe<[DainaType]>] maybePrelogueType = \prologue:type;
+         \maybePrelogueType:isOrElse determineType *{};
+      };
+      @@\:ifLocalObject *([DainaGeneralIdentifier] identifier) {
+         [Boolean] isVoidIdentifier = \identifier:isVoidIdentifier;
+         \isVoidIdentifier:ifOrElse *{
+            \determineType \[DainaType]:root;
+         } *{
+            [DainaObjectDeclaration] identifiedObject = \analyzer:findLocalObject identifier;
+            \determineType \identifiedObject:type;
+         };
+      };@@
+      \:ifMethodExpression *([List<[DainaObjectDeclaration]>] params, [DainaType] declaredOutputType, [DainaExpression] body, [Maybe<[DainaExpression]>] maybeOutput) {
+         [List<[[DainaTypeEnum<['A]>]->['A]]>] paramTypes = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+         \params:iterate *([DainaObjectDeclaration] param) {
+            [DainaType] paramType = \param:type;
+            \paramTypes:append \paramType:get;
+         };
+         \determineType \[DainaType]:raisingMethodGenericsOf \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method (paramTypes) \declaredOutputType:get;
+         \maybeOutput:isOrElse *([DainaExpression] output) {
+            [Boolean] declaredOutputTypeIsConcrete = \declaredOutputType:isConcrete;
+            \declaredOutputTypeIsConcrete:ifOrElse *{} *{
+               [Maybe<[DainaType]>] maybeOutputEvaluatedType = \output:type;
+               \maybeOutputEvaluatedType:isOrElse *([DainaType] outputEvaluatedType) {
+                  \determineType \[DainaType]:raisingMethodGenericsOf \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method (paramTypes) \outputEvaluatedType:get;
+               } *{};
+            };
+         } *{};
+      };
+      @@\:ifInstanceMethod *([DainaExpression] instanceExpression, [DainaGeneralIdentifier] identifier) {
+         \instanceExpression:analyze analyzer;
+         [Maybe<[?]>] maybeExpressionType = (\instanceExpression:type);
+         \maybeExpressionType:isOrElse *([DainaType] expressionType) {
+            [Maybe<[?]>] maybeMethod = \:findMethod analyzer expressionType identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
+            \maybeMethod:isOrElse *([Method] methodResult) {
+               [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
+               [DainaType] t = \method:type;
+               [DainaGeneralIdentifier] id = \method:identifier;
+
+               \determineType \methodResult:type;
+            } *{
+               \analyzer:addError \[Error]:cannotFindInstanceMethod \identifier:position;
+            };
+         } *{
+            \analyzer:addError \[Error]:invalidExpressionToReferenceAMethod \identifier:position;
+         };
+      };
+      \:ifTypeMethod *([DainaType] type, [DainaGeneralIdentifier] identifier) {
+         \type:analyze analyzer;
+         [Maybe<[?]>] maybeMethod = \:findMethod analyzer type identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \[Boolean]:or (\method:isTypeMethod) (\method:isConstructorMethod);
+         \maybeMethod:isOrElse *([Method] methodResult) {
+            [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
+            [Boolean] isConstructorMethod = \method:isConstructorMethod;
+            [DainaType] methodType = \methodResult:type;
+            [List<[DainaType]>] instantiatedGenerics = \methodResult:instantiatedGenerics;
+            [DainaType] invokedMethodType = \isConstructorMethod:ifOrElse (*->\(\methodType:get) [:[DainaTypeEnum<[DainaType]>]] {
+               \$~> \[DainaTypeEnum<[]>]:default *->methodType
+               |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] inputTypes, [[DainaTypeEnum<['A]>]->['A]] outputType) -> [DainaType] {
+                  [[DainaTypeEnum<['A]>]->['A]] constructorOutputType = \(\type:get) [:[DainaTypeEnum<[[DainaTypeEnum<['A]>]->['A]]>]] {
+                     \$~> \[DainaTypeEnum<[DainaType]>]:default *-> \type:get;
+                     |++ classAndGenerics *([DainaClassIdentifier] classID, [List<[[DainaTypeEnum<['A]>]->['A]]>] rawGenerics) -> [List<[DainaType]>] {
+                        [List<[[DainaTypeEnum<['A]>]->['A]]>] generics = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+                        \instantiatedGenerics:iterate *([DainaType] instantiatedGeneric) {
+                           \generics:append \instantiatedGeneric:get;
+                        };
+                     } -> *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics classID generics
+                  };
+               } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes constructorOutputType
+            }) (*->methodType);
+                  \[Debug]:log (\identifier:content);
+                  \[Debug]:log (\[String]:as ## :TM: ##);
+                  \[Debug]:log \invokedMethodType:description;
+                  \[Debug]:log (\[String]:as ##\n##);
+            \determineType invokedMethodType;
+         } *{
+            \analyzer:addError \[Error]:cannotFindTypeMethod \identifier:position;
+         };
+      };
+      \:ifInvocation *([DainaExpression] method, [List<[DainaExpression]>] params) {
+         \method:analyze analyzer;
+         [List<[DainaExpression]>] actualParams = \[List<[DainaExpression]>]:empty;
+         \params:iterate *([DainaExpression] param) {
+            \param:analyze analyzer;
+            \actualParams:append param;
+         };
+         [?] indexMethodGenerics = :indexMethodGenerics;
+         [?] instantiateMethodGenerics = :instantiateMethodGenerics;
+         [?] invocationPosition = \:position;
+         [Maybe<[?]>] maybeMethodType = \method:type;
+         \maybeMethodType:isOrElse *([DainaType] methodType) {
+            \(\methodType:get) [:[DainaTypeEnum<[]>]] {
+               \$~> \[DainaTypeEnum<[]>]:default *{
+                  \analyzer:addError \[Error]:invokedExpressionIsNotAMethod \method:position;
+               };
+               |++ inferred *{
+                  \analyzer:addError \[Error]:couldNotInferTypeOfInvokedExpression \method:position;
+               }
+               |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] expectedTypes, [[DainaTypeEnum<['A]>]->['A]] outputType) {
+                  [Natural] numInputs = \expectedTypes:length;
+                  [Boolean] numInputsMatch = \numInputs:isEqualTo \actualParams:length;
+                  \numInputsMatch:ifOrElse *{
+                     [Index<[[DainaTypeEnum<['A]>]->['A]]>] indexedGenerics = \[Index<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+                     \expectedTypes:iterate *([[DainaTypeEnum<['A]>]->['A]] expectedType) {
+                        [Maybe<[DainaExpression]>] maybeParam = (\actualParams:removeFirst);
+                        \maybeParam:isOrElse *([DainaExpression] param) {
+                           [Maybe<[DainaType]>] maybeActualType = \param:type;
+                           \maybeActualType:isOrElse *([DainaType] actualType) {
+                              [Boolean] inputTypeIsConcrete = \actualType:isConcrete;
+                              [DainaType] _expectedType = \[DainaType]:as expectedType;
+                              [Boolean] inputTypeMatchesExpectedType = \_expectedType:isParentOf actualType;
+                              \inputTypeIsConcrete:ifOrElse *{
+                                 \inputTypeMatchesExpectedType:ifOrElse *{
+                                    \indexMethodGenerics analyzer (\actualType:get) (\param:position) expectedType indexedGenerics;
+                                 } *{
+                                    \analyzer:addError \[Error]:inputTypeDoesNotMatchExpectedType (\param:position);
+                                 };
+                              } *{
+                                 \analyzer:addError \[Error]:inputTypeCouldNotBeInferred (\param:position);
+                              };
+                           } *{
+                              \analyzer:addError \[Error]:notAValidInput \param:position;
+                           };
+                        } *{
+                           \analyzer:addError \[Error]:internalInconsistency \[String]:as ##parameter count became invalid##
+                        };
+                     };
+                     \determineType \[DainaType]:as \instantiateMethodGenerics analyzer outputType invocationPosition indexedGenerics;
+                  } *{
+                     \analyzer:addError \[Error]:numberOfInputsDoesntMatchInvocation invocationPosition;
+                  };
+               }
+            };
+         } *{
+            \analyzer:addError \[Error]:invokedExpressionIsNotAMethod \method:position;
+         };
+      };
+      \:ifProxyObject *([DainaExpression] object) {
+         \object:analyze analyzer;
+      };
+      \:ifInternalInstanceMethod *([Integer] parentNumber, [DainaGeneralIdentifier] identifier) {
+      };
+      \:ifInternalInstanceObject *([DainaGeneralIdentifier] instanceObjectIdentifier) {
+         [DainaObjectDeclaration] objectDeclaration = \analyzer:findInstanceObject instanceObjectIdentifier;
+         \determineType \objectDeclaration:type;
+      };
+      \:ifSelfReference *{
+      };
+      \:ifDataSegment *([String] dataSegmentContent) {
+         \determineType \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:dataSegment \[DainaGeneralIdentifier]:base;
+      };
+      \:ifAnonymousClassObject *([List<[DainaType]>] parents, [List<[DainaExpression]>] constructor, [List<[DainaClassMethod<[DainaExpression]>]>] classMethods) {
+         \constructor:iterate *([DainaExpression] constructorStatement) {
+            \constructorStatement:analyze analyzer;
+         };
+         \classMethods:iterate *([DainaClassMethod<[DainaExpression]>] classMethod) {
+            [DainaExpression] classMethodExpression = \classMethod:methodExpression;
+            \classMethodExpression:analyze analyzer;
+         };
+      };
+      \:ifStatementGroup *([List<[DainaExpression]>] statements) {
+         \statements:iterate *([DainaExpression] statement) {
+            \statement:ifStatementGroup *{
+               \analyzer:pushScope;
+            };
+            \statement:analyze analyzer;
+            \statement:ifStatementGroup *{
+               \analyzer:popScope;
+            };
+         };
+      };
+      \:ifConstructorInvocation *([Integer] parentNumber, [DainaGeneralIdentifier] identifier, [Boolean] isPointerConstructor, [List<[DainaExpression]>] inputs) {
+         \inputs:iterate *([DainaExpression] input) {
+            \input:analyze analyzer;
+         };
+      };
+      \:ifInstanceMethodAssignment *([DainaGeneralIdentifier] identifier, [DainaExpression] assignedExpression) {
+         \assignedExpression:analyze analyzer;
+      };
+      \:ifInstanceObjectAssignment *([DainaGeneralIdentifier] identifier, [DainaExpression] assignedExpression) {
+         \assignedExpression:analyze analyzer;
+      };
+      \:ifCompilerInjection *([DainaCompilerInjection] compilerInjection) {
+      };
+      \:ifMethodSelfReference *{
+      };
+      \:ifLocalObjectAssignment *([DainaObjectDeclaration] declaration, [DainaExpression] assignedExpression) {
+         \assignedExpression:analyze analyzer;
+         [Maybe<[?]>] maybeEvaluatedType = \assignedExpression:type;
+         \maybeEvaluatedType:isOrElse *([DainaType] evaluatedType) {
+            [DainaType] declaredType = \declaration:type;
+            [Boolean] evaluatedTypeMatches = \declaredType:isParentOf evaluatedType;
+            \evaluatedTypeMatches:ifOrElse *{
+               \declaration:inferType evaluatedType;
+               \analyzer:addLocalObject declaration;
+                  [DainaGeneralIdentifier] id = \declaration:identifier;
+                  \[Debug]:log (\id:content);
+                  \[Debug]:log (\[String]:as ## : ##);
+                  \[Debug]:log \evaluatedType:description;
+                  \[Debug]:log (\[String]:as ##\n##);
+            } *{
+               \analyzer:addError \[Error]:declaredTypeDoesNotMatchAssignedExpression \declaration:position;
+            };
+         } *{
+            [Variable<[->]>] varDo = \[Variable<[->]>]:as *\analyzer:addError \[Error]:assignedExpressionMustEvaluateToObject \assignedExpression:position;
+            \assignedExpression:ifCompilerInjection *{
+               \varDo:set *{
+                  \analyzer:addLocalObject declaration;
+               };
+            };
+            [->] do = \varDo:get;
+            \do;
+         };
+      };@@
+   }
+
    ++ analyze *([DainaAnalyzerScope<[DainaExpression]>] analyzer) {
       [[DainaType]->] determineType = *([DainaType] type) {
          \.evaluatedType:set \[Maybe<[DainaType]>]:as type;
@@ -2456,7 +2698,7 @@ import std.stdio;writeln("B::");
          \prelogue:analyze analyzer;
          \analyzer:popScope;
             @expecting statement prologue
-         [Maybe<[DainaType]>] maybePrologueType = \prologue:evaluatedType;
+         [Maybe<[DainaType]>] maybePrologueType = \prologue:type;
             @@\[Debug]:log (\[String]:as ##asdf:##);
             \maybePrologueType:isOrElse *([DainaType] prologueType){
                \[Debug]:log \prologueType:description;
@@ -2464,7 +2706,7 @@ import std.stdio;writeln("B::");
                \[Debug]:log \[String]:as ##<notype>##;
             };
             \[Debug]:log (\[String]:as ##\n##);@@
-         [Maybe<[DainaType]>] maybePrelogueType = \prologue:evaluatedType;
+         [Maybe<[DainaType]>] maybePrelogueType = \prologue:type;
          \maybePrelogueType:isOrElse determineType *{};
       };
       \:ifLocalObject *([DainaGeneralIdentifier] identifier) {
@@ -2493,7 +2735,7 @@ import std.stdio;writeln("B::");
 
             [Boolean] declaredOutputTypeIsConcrete = \declaredOutputType:isConcrete;
             \declaredOutputTypeIsConcrete:ifOrElse *{} *{
-               [Maybe<[DainaType]>] maybeOutputEvaluatedType = \output:evaluatedType;
+               [Maybe<[DainaType]>] maybeOutputEvaluatedType = \output:type;
                \maybeOutputEvaluatedType:isOrElse *([DainaType] outputEvaluatedType) {
                   \determineType \[DainaType]:raisingMethodGenericsOf \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method (paramTypes) \outputEvaluatedType:get;
                } *{};
@@ -2503,7 +2745,7 @@ import std.stdio;writeln("B::");
       };
       \:ifInstanceMethod *([DainaExpression] instanceExpression, [DainaGeneralIdentifier] identifier) {
          \instanceExpression:analyze analyzer;
-         [Maybe<[?]>] maybeExpressionType = (\instanceExpression:evaluatedType);
+         [Maybe<[?]>] maybeExpressionType = (\instanceExpression:type);
          \maybeExpressionType:isOrElse *([DainaType] expressionType) {
             [Maybe<[?]>] maybeMethod = \:findMethod analyzer expressionType identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
             \maybeMethod:isOrElse *([Method] methodResult) {
@@ -2584,7 +2826,7 @@ import std.stdio;writeln("B::");
          [?] indexMethodGenerics = :indexMethodGenerics;
          [?] instantiateMethodGenerics = :instantiateMethodGenerics;
          [?] invocationPosition = \:position;
-         [Maybe<[?]>] maybeMethodType = \method:evaluatedType;
+         [Maybe<[?]>] maybeMethodType = \method:type;
          \maybeMethodType:isOrElse *([DainaType] methodType) {
             \(\methodType:get) [:[DainaTypeEnum<[]>]] {
                \$~> \[DainaTypeEnum<[]>]:default *{
@@ -2594,6 +2836,9 @@ import std.stdio;writeln("B::");
                         \[Debug]:log (\[String]:as ##:##);
                         \[Debug]:log (\[String]:as ##\n##);@@
                };
+               |++ inferred *{
+                  \analyzer:addError \[Error]:couldNotInferTypeOfInvokedExpression \method:position;
+               }
                |++ method *([List<[[DainaTypeEnum<['A]>]->['A]]>] expectedTypes, [[DainaTypeEnum<['A]>]->['A]] outputType) {
                   [Natural] numInputs = \expectedTypes:length;
                   [Boolean] numInputsMatch = \numInputs:isEqualTo \actualParams:length;
@@ -2602,7 +2847,7 @@ import std.stdio;writeln("B::");
                      \expectedTypes:iterate *([[DainaTypeEnum<['A]>]->['A]] expectedType) {
                         [Maybe<[DainaExpression]>] maybeParam = (\actualParams:removeFirst);
                         \maybeParam:isOrElse *([DainaExpression] param) {
-                           [Maybe<[DainaType]>] maybeActualType = \param:evaluatedType;
+                           [Maybe<[DainaType]>] maybeActualType = \param:type;
                            \maybeActualType:isOrElse *([DainaType] actualType) {
                               [Boolean] inputTypeIsConcrete = \actualType:isConcrete;
                               [DainaType] _expectedType = \[DainaType]:as expectedType;
@@ -2688,7 +2933,7 @@ import std.stdio;writeln("B::");
       };
       \:ifLocalObjectAssignment *([DainaObjectDeclaration] declaration, [DainaExpression] assignedExpression) {
          \assignedExpression:analyze analyzer;
-         [Maybe<[?]>] maybeEvaluatedType = \assignedExpression:evaluatedType;
+         [Maybe<[?]>] maybeEvaluatedType = \assignedExpression:type;
          \maybeEvaluatedType:isOrElse *([DainaType] evaluatedType) {
             [DainaType] declaredType = \declaration:type;
             [Boolean] evaluatedTypeMatches = \declaredType:isParentOf evaluatedType;
@@ -3048,7 +3293,7 @@ import std.stdio;writeln("B::");
                   \parser:gotoNextToken;
                   \[Loops]:until *([->] stop) {
                      \[O]:ifElse (\[DainaClassMethod<[DainaExpression]>]:isFirstToken (\parser:token)) *{
-                        [DainaClassMethod<[DainaExpression]>] classMethod = \[DainaClassMethod<[DainaExpression]>]:base ([DainaExpression]:base) (*([Parser] p, [DainaExpression] e){\e:parse p}) ([DainaExpression]:isFirstToken) *([DainaExpression]e)->\e:evaluatedType;
+                        [DainaClassMethod<[DainaExpression]>] classMethod = \[DainaClassMethod<[DainaExpression]>]:base ([DainaExpression]:base) (*([Parser] p, [DainaExpression] e){\e:parse p}) ([DainaExpression]:isFirstToken) *([DainaExpression]e)->\e:type;
                         \classMethod:parse parser;
                         \classMethod:isInstanceTypeOrConstructor *{} *{} *{
                            [DainaType] classType = \[DainaType]:root;
