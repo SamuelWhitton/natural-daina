@@ -563,6 +563,10 @@
       [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
    } -> (\[Error]:errorWithContext (\[String]:as ##Could not infer type of invoked expression##) context)
 
+   :: cannotFindInternalInstanceMethod *([SourcePosition] position) -> [Error] {
+      [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
+   } -> (\[Error]:errorWithContext (\[String]:as ##Cannot find internal instance method##) context)
+
    
 
 
@@ -2885,7 +2889,17 @@ import std.stdio;writeln("B::");
          \object:analyze analyzer;
       };
       \:ifInternalInstanceMethod *([Integer] parentNumber, [DainaGeneralIdentifier] identifier) {
-         @\:findMethod analyzer
+         [Boolean] isSelfInstanceMethod = \parentNumber:isEqualTo \[Natural]:as ##0##;
+         [DainaType] internalMethodOwner = \[DainaType]:as \isSelfInstanceMethod:ifOrElse analyzer:selfContextType *->\analyzer:parentContextType \[Natural]:clampTo0 \parentNumber:subtracting \[Natural]:as ##1##;
+         [Maybe<[?]>] maybeMethod = \:findMethod analyzer internalMethodOwner identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
+         \maybeMethod:isOrElse *([Method] methodResult) {
+            @[DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
+            @[DainaType] t = \method:type;
+            @[DainaGeneralIdentifier] id = \method:identifier;
+            \determineType \methodResult:type;
+         } *{
+            \analyzer:addError \[Error]:cannotFindInternalInstanceMethod \identifier:position;
+         };
       };
       \:ifInternalInstanceObject *([DainaGeneralIdentifier] instanceObjectIdentifier) {
          [DainaObjectDeclaration] objectDeclaration = \analyzer:findInstanceObject instanceObjectIdentifier;
