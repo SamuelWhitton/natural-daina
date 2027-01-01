@@ -655,7 +655,7 @@
 }
 
 
-[Configuration] (Maybe, Error, String, StandardIO, Natural, Data, Byte, File, Variable) {
+[Configuration] (Maybe, Error, String, StandardIO, Natural, Data, Byte, File, Variable, Boolean) {
    
    ~ init *{}
 
@@ -1373,6 +1373,7 @@ import std.stdio;writeln("B::");
          Maybe,
          String, Variable,
          Error, M, O,
+         DainaASTComponent,
 
          Debug
       )
@@ -1425,6 +1426,9 @@ import std.stdio;writeln("B::");
          Error, M, O,
          DainaGeneralIdentifier,
          Natural,
+         Variable,
+         DainaASTComponent,
+         Index,
 
          Debug
       )
@@ -1492,6 +1496,8 @@ import std.stdio;writeln("B::");
          SourcePosition,
          DainaClassIdentifier,
          Index,
+         DainaASTComponent,
+
          Debug
       )
    [Index<[DainaClassIdentifier]>] dependancies
@@ -1600,6 +1606,7 @@ import std.stdio;writeln("B::");
          Maybe,
          String, Variable,
          Error, M, O,
+         DainaASTComponent,
 
          Debug
       )
@@ -1648,6 +1655,7 @@ import std.stdio;writeln("B::");
          DainaType,
          DainaGeneralIdentifier,
          Variable,
+         DainaASTComponent,
 
          Debug
       )
@@ -1709,6 +1717,7 @@ import std.stdio;writeln("B::");
          DainaGeneralIdentifier,
          Variable,
          DainaType,
+         DainaASTComponent,
 
          Debug
       )
@@ -1837,6 +1846,7 @@ import std.stdio;writeln("B::");
          String,
          Error, M, O,
          DainaGeneralIdentifier,
+         DainaASTComponent,
 
          Debug
       )
@@ -1897,6 +1907,10 @@ import std.stdio;writeln("B::");
          DainaAnalyzerScope,
          DainaTypeEnum,
          DainaClassIdentifier,
+         Method,
+         Natural,
+         Index,
+
          Debug
       )
    [Variable<[Maybe<[DainaType]>]>] evaluatedType
@@ -2519,7 +2533,7 @@ import std.stdio;writeln("B::");
          [Maybe<[?]>] maybeExpressionType = (\instanceExpression:type);
          \maybeExpressionType:isOrElse *([DainaType] expressionType) {
             [Maybe<[?]>] maybeMethod = \:findMethod analyzer expressionType identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
-            \maybeMethod:isOrElse *([Method] methodResult) {
+            \maybeMethod:isOrElse *([Method<[?:]>] methodResult) {
                [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
                [DainaType] t = \method:type;
                [DainaGeneralIdentifier] id = \method:identifier;
@@ -2535,7 +2549,7 @@ import std.stdio;writeln("B::");
       \:ifTypeMethod *([DainaType] type, [DainaGeneralIdentifier] identifier) {
          \type:analyze analyzer;
          [Maybe<[?]>] maybeMethod = \:findMethod analyzer type identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \[Boolean]:or (\method:isTypeMethod) (\method:isConstructorMethod);
-         \maybeMethod:isOrElse *([Method] methodResult) {
+         \maybeMethod:isOrElse *([Method<[?:]>] methodResult) {
             [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
             [Boolean] isConstructorMethod = \method:isConstructorMethod;
             [DainaType] methodType = \methodResult:type;
@@ -2760,7 +2774,7 @@ import std.stdio;writeln("B::");
          [Maybe<[?]>] maybeExpressionType = (\instanceExpression:type);
          \maybeExpressionType:isOrElse *([DainaType] expressionType) {
             [Maybe<[?]>] maybeMethod = \:findMethod analyzer expressionType identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
-            \maybeMethod:isOrElse *([Method] methodResult) {
+            \maybeMethod:isOrElse *([Method<[?:]>] methodResult) {
                [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
                [DainaType] t = \method:type;
                [DainaGeneralIdentifier] id = \method:identifier;
@@ -2799,7 +2813,7 @@ import std.stdio;writeln("B::");
       \:ifTypeMethod *([DainaType] type, [DainaGeneralIdentifier] identifier) {
          \type:analyze analyzer;
          [Maybe<[?]>] maybeMethod = \:findMethod analyzer type identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \[Boolean]:or (\method:isTypeMethod) (\method:isConstructorMethod);
-         \maybeMethod:isOrElse *([Method] methodResult) {
+         \maybeMethod:isOrElse *([Method<[?:]>] methodResult) {
             [DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
             [Boolean] isConstructorMethod = \method:isConstructorMethod;
             [DainaType] methodType = \methodResult:type;
@@ -2900,7 +2914,7 @@ import std.stdio;writeln("B::");
          [Boolean] isSelfInstanceMethod = \parentNumber:isEqualTo \[Natural]:as ##0##;
          [DainaType] internalMethodOwner = \[DainaType]:as \isSelfInstanceMethod:ifOrElse analyzer:selfContextType *->\analyzer:parentContextType \[Natural]:clampTo0 \parentNumber:subtracting \[Natural]:as ##1##;
          [Maybe<[?]>] maybeMethod = \:findMethod analyzer internalMethodOwner identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
-         \maybeMethod:isOrElse *([Method] methodResult) {
+         \maybeMethod:isOrElse *([Method<[?:]>] methodResult) {
             @[DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
             @[DainaType] t = \method:type;
             @[DainaGeneralIdentifier] id = \method:identifier;
@@ -3099,7 +3113,7 @@ import std.stdio;writeln("B::");
 
    } -> instantiatedType
 
-   - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method]>] {
+   - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method<[?:]>]>] {
       [DainaClassIdentifier] rootClass = \(\owner:get) [:[DainaTypeEnum<[]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *->[DainaClassIdentifier]{
             @\[Debug]:log \owner:description;
@@ -3109,7 +3123,7 @@ import std.stdio;writeln("B::");
       };
    } -> \:recursive_findMethod analyzer rootClass owner methodID inputTypes chooseMethod
 
-   - recursive_findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaClassIdentifier] rootClass, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method]>] {
+   - recursive_findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaClassIdentifier] rootClass, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method<[?:]>]>] {
       [DainaClassIdentifier] classID = \(\owner:get) [:[DainaTypeEnum<[DainaClassIdentifier]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *-> \[DainaClassIdentifier]:base;
          |++ classAndGenerics *([DainaClassIdentifier] id, [] _) -> id
@@ -3122,10 +3136,10 @@ import std.stdio;writeln("B::");
          } -> genericTypes
       };
       [Maybe<[DainaClassMethod<[DainaExpression]>]>] fromThisClassOwner = \analyzer:findClassMethod rootClass classID methodID inputTypes chooseMethod;
-      [Variable<[?]>] foundMethod = \[Variable<[?]>]:as \[Maybe<[Method]>]:nothing;
+      [Variable<[?]>] foundMethod = \[Variable<[?]>]:as \[Maybe<[Method<[?:]>]>]:nothing;
       \fromThisClassOwner:isOrElse *([DainaClassMethod<[DainaExpression]>] ownerMethod) {
          [DainaType] instantiatedMethodType = \analyzer:instantiateWithGenerics (\ownerMethod:type) classID generics;
-         \foundMethod:set \[Maybe<[Method]>]:as [:[Method]] {
+         \foundMethod:set \[Maybe<[Method<[?:]>]>]:as [:[Method<[?:]>]] {
             |++ method *->ownerMethod
             |++ type *->instantiatedMethodType
             |++ instantiatedGenerics *->generics
@@ -3134,11 +3148,11 @@ import std.stdio;writeln("B::");
          [List<[?]>] parents = \analyzer:parentsOfClass classID;
          \parents:iterate *([DainaType] parent) {
             [DainaType] instantiatedParent = \analyzer:instantiateWithGenerics parent classID generics;
-            [Maybe<[Method]>] maybeFromParentClass = \:recursive_findMethod analyzer rootClass instantiatedParent methodID inputTypes chooseMethod;
-            \maybeFromParentClass:isOrElse *([Method] fromParentClass) {
+            [Maybe<[Method<[?:]>]>] maybeFromParentClass = \:recursive_findMethod analyzer rootClass instantiatedParent methodID inputTypes chooseMethod;
+            \maybeFromParentClass:isOrElse *([Method<[?:]>] fromParentClass) {
                [DainaClassMethod<[DainaExpression]>] fromParentClassMethod = \fromParentClass:method;
                [Maybe<[?]>] maybeExisting = \foundMethod:get;
-               \maybeExisting:isOrElse *([Method] existingMethod) {
+               \maybeExisting:isOrElse *([Method<[?:]>] existingMethod) {
                   [DainaClassMethod<[DainaExpression]>] existing = \existingMethod:method;
                   \analyzer:addError \[Error]:ambigousOverloadedMethodInvocation (\methodID:position) (\existing:position) (\fromParentClassMethod:position);
                } *{
@@ -3150,8 +3164,8 @@ import std.stdio;writeln("B::");
    } -> \foundMethod:get
 }
 
-[Method] (DainaClassMethod, DainaExpression, DainaType) {
-   ++ method [->[DainaClassMethod<[DainaExpression]>]]
+[Method<DainaExpression>] (DainaClassMethod, DainaType) {
+   ++ method [->[DainaClassMethod<[&DainaExpression]>]]
    ++ type [->[DainaType]]
    ++ instantiatedGenerics [->[List<[DainaType]>]]
 }

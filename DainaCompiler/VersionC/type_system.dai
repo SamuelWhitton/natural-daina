@@ -52,6 +52,8 @@
          DainaGeneralIdentifier,
          DainaTypeEnum,
          Natural,
+         AnalyzerScope,
+         DainaASTComponent,
 
          Debug
       )
@@ -212,7 +214,7 @@
    }
 
    
-   ++ analyze *([DainaAnalyzerScope<[DainaExpression]>] analyzer) {
+   ++ analyze *([AnalyzerScope<[DainaType][?][?][?][?]>] analyzer) {
       [[[DainaTypeEnum<['A]>]->['A]]->] setType = :set;
       \(\:get) [:[DainaTypeEnum<[]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *{};
@@ -422,6 +424,7 @@
          DainaTypeEnum,
          DainaClassMethod,
          DainaDependancyStructure,
+         DainaGenericDeclarationList,
 
          Debug
       ) 
