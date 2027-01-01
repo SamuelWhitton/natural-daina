@@ -468,8 +468,12 @@
       [DainaClass] selfClass = \.classInScope:get;
       \selfClass:isEntryPointOrRegularClass *([DainaDependancyStructure] dependancyStructure, [DainaExpression] entryPointMethod) { 
       } *([DainaClassIdentifier] className, [List<[DainaType]>] inheritedParentTypes, [Index<[DainaObjectDeclaration]>] instanceObjects, [List<[DainaClassMethod<[DainaExpression]>]>] classMethods, [List<[DainaCompilerInjection]>] compilerInjections) {
-         @[DainaGenericDeclarationList] genericDeclarationList = \selfClass:genericDeclarationList; TODO
-         \varSelfContextType:set *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics className (\[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty);
+         [List<[?]>] selfGenericInstantiations = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+         [DainaGenericDeclarationList] genericDeclarationList = \selfClass:genericDeclarationList;
+         \[Loops]:iterate genericDeclarationList *([] _, [String] genericName) {
+            \selfGenericInstantiations:append *([DainaTypeEnum<["A]>] e) -> \e:classGeneric \[DainaGeneralIdentifier]:as genericName;
+         };
+         \varSelfContextType:set *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics className selfGenericInstantiations;
       };
    } -> \varSelfContextType:get
 

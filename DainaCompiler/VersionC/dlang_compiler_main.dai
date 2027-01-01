@@ -567,6 +567,10 @@
       [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
    } -> (\[Error]:errorWithContext (\[String]:as ##Cannot find internal instance method##) context)
 
+   :: classMethodMustHaveAConcreteType *([SourcePosition] position) -> [Error] {
+      [List<[SourcePosition]>] context = \[List<[SourcePosition]>]:empty; \context:append position;
+   } -> (\[Error]:errorWithContext (\[String]:as ##Class method must have a concrete type##) context)
+
    
 
 
@@ -1409,7 +1413,7 @@ import std.stdio;writeln("B::");
 }
 
 
-[DainaGenericDeclarationList :[DainaASTComponent]] (
+[DainaGenericDeclarationList :[DainaASTComponent] :[Sequence<[String]>]] (
          Object, 
          Parser, 
          List,
@@ -1425,16 +1429,19 @@ import std.stdio;writeln("B::");
          Debug
       )
    [Index<[Natural]>] positionOfGenerics
+   [List<[String]>] genericNames
    [Variable<[Natural]>] numberOfGenerics
 {
    ~ base *{
       \$~base;
       .positionOfGenerics = \[Index<[Natural]>]:empty;
       .numberOfGenerics = \[Variable<[?]>]:as \[Natural]:as ##0##;
+      .genericNames = \[List<[String]>]:empty;
    }
 
-   ++ indexOf *([String] genericName) -> \.positionOfGenerics:get genericName
-   ++ length .numberOfGenerics:get
+   |++ indexOf *([String] genericName) -> \.positionOfGenerics:get genericName
+   |++ atIndex *([Natural] index) -> \.genericNames:atIndex index
+   |++ length .numberOfGenerics:get
 
    |++ parse *([Parser] parser) {
       \$parse parser;
@@ -1451,6 +1458,7 @@ import std.stdio;writeln("B::");
                   [Natural] currentIndex = \.numberOfGenerics:get;
                   \.positionOfGenerics:set (\generic:content) \[Maybe<[?]>]:as currentIndex;
                   \.numberOfGenerics:set \currentIndex:adding \[Natural]:as ##1##;
+                  \.genericNames:append (\generic:content);
                };
                \(\[Token]:equals (\parser:token) \[Token]:comma):ifOrElse *{
                   \parser:gotoNextToken;
@@ -3369,7 +3377,9 @@ import std.stdio;writeln("B::");
                   @\[Debug]:log \[String]:as ##:GOOD\n##;
                   } *{
                   @\[Debug]:log \[String]:as ##:BAD\n##;
-                  \analyzer:addError \[Error]:internalInconsistency \[String]:as ##unimplemented type is not concrete##;
+                  
+                  \analyzer:addError \[Error]:classMethodMustHaveAConcreteType \classMethod:position;
+                  @\analyzer:addError \[Error]:internalInconsistencysdfsdf \[String]:as ##unimplemented type is not concrete##;
                };
 
             

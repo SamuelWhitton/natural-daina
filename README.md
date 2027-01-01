@@ -244,6 +244,7 @@ asdf explain that rising and falling generics dont understand mutability but ins
 asdf maybe "Matching an object to multiple unknown method generics in a disjoint type is not allowed since it is ambiguous" < is actually wrong and we allow it since the method generic can match the biggest possible type at all times
 asdf what happens with question marks in the generics of inherited parent types?
 asdf can we have sub unknown parts in method expression input i.e. [[?]->[?]]   ?
+asdf internal class cannot refer to outer class, but outer class can refer to inner (unless using geenric reference, explain generic reference maybe its own topic special)
 
 
 ---
