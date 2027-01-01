@@ -345,6 +345,8 @@
             } *{
                \.representedType:set *([DainaTypeEnum<["A]>] e) -> \e:inferred;
             };
+         } *\[O]:ifElse (\[Token]:equals (\parser:token) \[Token]:squareBracketClose)@@ifOrElse@@ *{
+            \.representedType:set *([DainaTypeEnum<["A]>] e) -> \e:root;
          } *{};
 
          \[O]:ifElse (\[Token]:equals (\parser:token) \[Token]:squareBracketClose)@@ifOrElse@@ *{

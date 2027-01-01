@@ -2833,10 +2833,10 @@ import std.stdio;writeln("B::");
                   };
                } -> \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:method inputTypes constructorOutputType
             }) (*->methodType);
-                  \[Debug]:log (\identifier:content);
+                  @@\[Debug]:log (\identifier:content);
                   \[Debug]:log (\[String]:as ## :TM: ##);
                   \[Debug]:log \invokedMethodType:description;
-                  \[Debug]:log (\[String]:as ##\n##);
+                  \[Debug]:log (\[String]:as ##\n##);@@
             \determineType invokedMethodType;
          } *{
             \analyzer:addError \[Error]:cannotFindTypeMethod \identifier:position;
@@ -2976,11 +2976,11 @@ import std.stdio;writeln("B::");
             \evaluatedTypeMatches:ifOrElse *{
                \declaration:inferType evaluatedType;
                \analyzer:addLocalObject declaration;
-                  [DainaGeneralIdentifier] id = \declaration:identifier;
+                  @@[DainaGeneralIdentifier] id = \declaration:identifier;
                   \[Debug]:log (\id:content);
-                  \[Debug]:log (\[String]:as ## : ##);
+                  \[Debug]:log (\[String]:as ## :lobj: ##);
                   \[Debug]:log \evaluatedType:description;
-                  \[Debug]:log (\[String]:as ##\n##);
+                  \[Debug]:log (\[String]:as ##\n##);@@
             } *{
                \analyzer:addError \[Error]:declaredTypeDoesNotMatchAssignedExpression \declaration:position;
             };
