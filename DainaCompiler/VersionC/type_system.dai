@@ -215,7 +215,9 @@
 
    
    ++ analyze *([AnalyzerScope<[DainaType][?][?][?][?]>] analyzer) {
-      [[[DainaTypeEnum<['A]>]->['A]]->] setType = :set;
+      [[DainaType]->] setType = *([DainaType] type) {
+         \:set \type:get;
+      };
       \(\:get) [:[DainaTypeEnum<[]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *{};
          |++ inferredSelfContext *{
@@ -468,7 +470,7 @@
       };
    }
 
-   |++ selfContextType *->[[DainaTypeEnum<['A]>]->['A]] {
+   |++ selfContextType *->[DainaType] {
       [Variable<[[DainaTypeEnum<['A]>]->['A]]>] varSelfContextType = \[Variable<[?]>]:as *([DainaTypeEnum<["A]>] e) -> \e:root;
       [DainaClass] selfClass = \.classInScope:get;
       \selfClass:isEntryPointOrRegularClass *([DainaDependancyStructure] dependancyStructure, [DainaExpression] entryPointMethod) { 
@@ -480,9 +482,9 @@
          };
          \varSelfContextType:set *([DainaTypeEnum<["A]>] e) -> \e:classAndGenerics className selfGenericInstantiations;
       };
-   } -> \varSelfContextType:get
+   } -> \[DainaType]:as \varSelfContextType:get
 
-   |++ parentContextType *([Natural] parentID)->[[DainaTypeEnum<['A]>]->['A]] {
+   |++ parentContextType *([Natural] parentID)->[DainaType] {
       [Variable<[[DainaTypeEnum<['A]>]->['A]]>] varParentContextType = \[Variable<[?]>]:as *([DainaTypeEnum<["A]>] e) -> \e:root;
       [DainaClass] selfClass = \.classInScope:get;
       \selfClass:isEntryPointOrRegularClass *([DainaDependancyStructure] dependancyStructure, [DainaExpression] entryPointMethod) { 
@@ -493,7 +495,7 @@
             \varParentContextType:set \parentType:get;
          } *{};
       };
-   } -> \varParentContextType:get
+   } -> \[DainaType]:as \varParentContextType:get
 
 
    |++ pushScope *{

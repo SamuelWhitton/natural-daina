@@ -2886,6 +2886,10 @@ import std.stdio;writeln("B::");
                                  };
                               } *{
                                  \analyzer:addError \[Error]:inputTypeCouldNotBeInferred (\param:position);
+                                 @\[Debug]:log (\identifier:content);
+                  @@\[Debug]:log (\[String]:as ## :ITINF: ##);
+                  \[Debug]:log \actualType:description;
+                  \[Debug]:log (\[String]:as ##\n##);@@
                               };
                            } *{
                               \analyzer:addError \[Error]:notAValidInput \param:position;
@@ -2909,10 +2913,11 @@ import std.stdio;writeln("B::");
       };
       \:ifProxyObject *([DainaExpression] object) {
          \object:analyze analyzer;
+         \determineType \object:type;
       };
       \:ifInternalInstanceMethod *([Integer] parentNumber, [DainaGeneralIdentifier] identifier) {
          [Boolean] isSelfInstanceMethod = \parentNumber:isEqualTo \[Natural]:as ##0##;
-         [DainaType] internalMethodOwner = \[DainaType]:as \isSelfInstanceMethod:ifOrElse analyzer:selfContextType *->\analyzer:parentContextType \[Natural]:clampTo0 \parentNumber:subtracting \[Natural]:as ##1##;
+         [DainaType] internalMethodOwner = \isSelfInstanceMethod:ifOrElse analyzer:selfContextType *->\analyzer:parentContextType \[Natural]:clampTo0 \parentNumber:subtracting \[Natural]:as ##1##;
          [Maybe<[?]>] maybeMethod = \:findMethod analyzer internalMethodOwner identifier (\[Maybe<[List<[DainaType]>]>]:nothing) *([DainaClassMethod<[DainaExpression]>] method) -> \method:isInstanceMethod;
          \maybeMethod:isOrElse *([Method<[?:]>] methodResult) {
             @[DainaClassMethod<[DainaExpression]>] method = \methodResult:method;
@@ -2928,6 +2933,7 @@ import std.stdio;writeln("B::");
          \determineType \objectDeclaration:type;
       };
       \:ifSelfReference *{
+         \determineType \analyzer:selfContextType;
       };
       \:ifDataSegment *([String] dataSegmentContent) {
          \determineType \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:dataSegment \[DainaGeneralIdentifier]:base;
@@ -2940,6 +2946,12 @@ import std.stdio;writeln("B::");
             [DainaExpression] classMethodExpression = \classMethod:methodExpression;
             \classMethodExpression:analyze analyzer;
          };
+         [List<[?]>] parentTypes = \[List<[[DainaTypeEnum<['A]>]->['A]]>]:empty;
+         \parents:iterate *([DainaType] parent) {
+            \parent:analyze analyzer;
+            \parentTypes:append \parent:get;
+         };
+         \determineType \[DainaType]:as *([DainaTypeEnum<["A]>] e) -> \e:disjoint parentTypes;
       };
       \:ifStatementGroup *([List<[DainaExpression]>] statements) {
          \statements:iterate *([DainaExpression] statement) {
