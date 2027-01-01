@@ -245,6 +245,7 @@ asdf maybe "Matching an object to multiple unknown method generics in a disjoint
 asdf what happens with question marks in the generics of inherited parent types?
 asdf we can have sub unknown parts in method expression input i.e. [[?]->[?]]   ?
 asdf internal class cannot refer to outer class, but outer class can refer to inner (unless using geenric reference, explain generic reference maybe its own topic special)
+asdf use !! to seperate two areas inside block progue statmenet {asdf1;asdf2!!asdf3;asdf4;asdf5} ==== {asdf1;asdf2}!{asdf3;asdf4;asdf5}, and prologue part of the statement should not be visible from the outside such as the method output statmeent should not be able to see the prologue definitions only the prelogue ones
 
 
 ---
