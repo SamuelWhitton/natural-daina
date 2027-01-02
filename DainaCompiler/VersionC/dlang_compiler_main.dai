@@ -3134,16 +3134,16 @@ import std.stdio;writeln("B::");
    } -> instantiatedType
 
    - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method<[?:]>]>] {
-      \[Debug]:log \methodID:content;
+               @@\[Debug]:log \methodID:content;
                   \[Debug]:log (\[String]:as ## ==> ##);
                   \[Debug]:log \owner:description;
-                  \[Debug]:log (\[String]:as ##\n##);
+                  \[Debug]:log (\[String]:as ##\n##);@@
       [DainaClassIdentifier] rootClass = \(\owner:get) [:[DainaTypeEnum<[]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *->[DainaClassIdentifier]{
-                     \[Debug]:log \methodID:content;
+                     @@\[Debug]:log \methodID:content;
                   \[Debug]:log (\[String]:as ## --> ##);
                   \[Debug]:log \owner:description;
-                  \[Debug]:log (\[String]:as ##\n##);
+                  \[Debug]:log (\[String]:as ##\n##);@@
             \analyzer:addError (\[Error]:requiresConcreteClassToReferenceClassMethod (\methodID:position));
          }-> \[DainaClassIdentifier]:base;
          |++ classAndGenerics *([DainaClassIdentifier] id, [List<[[DainaTypeEnum<['A]>]->['A]]>] generics) -> id
@@ -3166,7 +3166,9 @@ import std.stdio;writeln("B::");
       [Variable<[?]>] foundMethod = \[Variable<[?]>]:as \[Maybe<[Method<[?:]>]>]:nothing;
       \fromThisClassOwner:isOrElse *([DainaClassMethod<[DainaExpression]>] ownerMethod) {
          [DainaExpression] methodExpression = \ownerMethod:methodExpression;
+         \analyzer:pushRootScope;
          \methodExpression:analyze analyzer;
+         \analyzer:popScope;
          [DainaType] instantiatedMethodType = \analyzer:instantiateWithGenerics (\ownerMethod:type) classID generics;
          \foundMethod:set \[Maybe<[Method<[?:]>]>]:as [:[Method<[?:]>]] {
             |++ method *->ownerMethod
@@ -3396,12 +3398,12 @@ import std.stdio;writeln("B::");
 
    ++ analyze *([DainaAnalyzerScope<[DainaExpression]>] analyzer) {
       \:isEntryPointOrRegularClass *([] _, [DainaExpression] entryPointMethod) {
-         \analyzer:pushScope;
+         \analyzer:pushRootScope;
          \entryPointMethod:analyze analyzer;
          \analyzer:popScope;
       } *([DainaClassIdentifier] classId, [List<[DainaType]>] inheritedParentTypes, [Index<[DainaObjectDeclaration]>] instanceObjects, [List<[DainaClassMethod<[DainaExpression]>]>] classMethods, [List<[DainaCompilerInjection]>] compilerInjections) {
          \classMethods:iterate *([DainaClassMethod<[DainaExpression]>] classMethod) {
-            \analyzer:pushScope;
+            \analyzer:pushRootScope;
             @\classMethod:analyze analyzer;
             [Boolean] isUnimplemented = \classMethod:isUnimplementedMethod;
             \isUnimplemented:ifOrElse *{

@@ -380,6 +380,7 @@
    ++ errors [->[List<[Error]>]]
    ++ addError [[Error]->]
    ++ pushScope [->]
+   ++ pushRootScope [->]
    ++ popScope [->]
 
    @asdf
@@ -401,6 +402,11 @@
    DainaClassIdentifier,
    DainaObjectDeclaration,
    DainaGeneralIdentifier) {}
+
+[ScopeLayer] {
+   ++ localObjects [->[Index<[DainaObjectDeclaration]>]]
+   ++ isRootScope [->[Boolean]]
+}
 
 [DainaAnalyzer :[DainaAnalyzerScope<[DainaExpression]>]] (
          DainaAnalyzerScope,
@@ -439,7 +445,8 @@
    [Variable<[DainaClass]>] classInScope
    [Index<[Index<[List<[DainaClassMethod<[DainaExpression]>]>]>]>] methodsPerClass
    [Variable<[Index<[DainaObjectDeclaration]>]>] instanceObjects
-   [List<[Index<[DainaObjectDeclaration]>]>] localObjectScopeStack
+   @[List<[Index<[DainaObjectDeclaration]>]>] localObjectScopeStack
+   [List<[ScopeLayer]>] scopeStack
    [Variable<[Natural]>] nextAnonymousGeneric
 {
    ~ new *{
@@ -450,9 +457,9 @@
       .classInScope = \[Variable<[?]>]:as \[DainaClass]:base;
       .methodsPerClass = \[Index<[?]>]:empty;
       .instanceObjects = \[Variable<[?]>]:as \[Index<[?]>]:empty;
-      .localObjectScopeStack = \[List<[?]>]:empty;
+      @.localObjectScopeStack = \[List<[?]>]:empty;
       .nextAnonymousGeneric = \[Variable<[?]>]:as \[Natural]:as ##0##;
-
+      .scopeStack = \[List<[ScopeLayer]>]:empty;
    }
 
    |++ hasErrors *-> [Boolean] {} -> (\[Boolean]:not (\0:isEqualTo (\.errors:length)) !{[Natural] 0 = (\[Natural]:as ##0##)})
@@ -497,15 +504,33 @@
       };
    } -> \[DainaType]:as \varParentContextType:get
 
-
    |++ pushScope *{
-      @\[Debug]:log (\[String]:as ##asdfPPPush:\n##);
-      \.localObjectScopeStack:prepend \[Index<[DainaObjectDeclaration]>]:empty;
+      [?] localObjects = \[Index<[DainaObjectDeclaration]>]:empty;
+      \.scopeStack:prepend [:[ScopeLayer]] {
+         |++ localObjects *->localObjects
+         |++ isRootScope *->\[Boolean]:false
+      };
+      @@\[Debug]:log (\[String]:as ##asdfPPPush:##);
+      \[Debug]:log (\[String]:stringFormatOf \.scopeStack:length); 
+      \[Debug]:log (\[String]:as ##\n##);@@
+   }
+
+   |++ pushRootScope *{
+      [?] localObjects = \[Index<[DainaObjectDeclaration]>]:empty;
+      \.scopeStack:prepend [:[ScopeLayer]] {
+         |++ localObjects *->localObjects
+         |++ isRootScope *->\[Boolean]:true
+      };
+      @@\[Debug]:log (\[String]:as ##asdfPPPushRoot:##);
+      \[Debug]:log (\[String]:stringFormatOf \.scopeStack:length); 
+      \[Debug]:log (\[String]:as ##\n##);@@
    }
 
    |++ popScope *{
-      @\[Debug]:log (\[String]:as ##asdfPPPop:\n##);
-      [Maybe<[?]>] firstInStack = \.localObjectScopeStack:removeFirst;
+      [Maybe<[?]>] firstInStack = \.scopeStack:removeFirst;
+      @@\[Debug]:log (\[String]:as ##asdfPPPop:##);
+      \[Debug]:log (\[String]:stringFormatOf \.scopeStack:length); 
+      \[Debug]:log (\[String]:as ##\n##);@@
       \firstInStack:isOrElse *{} *{
          \:addError \[Error]:internalInconsistency \[String]:as ##scope escape failed##
       };
@@ -624,9 +649,15 @@
 
    - maybeFindLocalObject *([DainaGeneralIdentifier] identifier) -> [Maybe<[DainaObjectDeclaration]>] {
       [Maybe<[?]>] localObjectDeclaration = \[Maybe<[DainaObjectDeclaration]>]:if *([[DainaObjectDeclaration]->] foundLocalObject) {
-         \.localObjectScopeStack:iterate *([Index<[DainaObjectDeclaration]>] scopeLayer) {
-            [Maybe<[?]>] inScopeLayer = \scopeLayer:get \identifier:content;
-            \inScopeLayer:isOrElse foundLocalObject *{};
+         [Variable<[Boolean]>] atRoot = \[Variable<[Boolean]>]:as \[Boolean]:false;
+         \.scopeStack:iterate *([ScopeLayer] scopeLayer) {
+            [Boolean] _atRoot = \atRoot:get;
+            \_atRoot:ifOrElse *{} *{
+               \atRoot:set \scopeLayer:isRootScope;
+               [Index<[DainaObjectDeclaration]>] scopeLayerLocalObjects = \scopeLayer:localObjects;
+               [Maybe<[?]>] inScopeLayer = \scopeLayerLocalObjects:get \identifier:content;
+               \inScopeLayer:isOrElse foundLocalObject *{};
+            };
          };
       };
    } -> localObjectDeclaration
@@ -663,15 +694,17 @@
          [Maybe<[?]>] existingLocalObjectDeclaration = \:maybeFindLocalObject identifier;
          \existingLocalObjectDeclaration:isOrElse *([DainaObjectDeclaration] existingDeclaration) {
             [DainaGeneralIdentifier] existingIdentifier = \existingDeclaration:identifier;
+            @\[Debug]:log (\[String]:as ##asdfClash:\n##);
             \:addError \[Error]:localDeclarationNamesClash (\identifier:position) (\existingIdentifier:position);
          } *{
-            [Maybe<[?]>] firstInStack = \.localObjectScopeStack:atIndex \[Natural]:as ##0##;
-            \firstInStack:isOrElse *([Index<[DainaObjectDeclaration]>] firstScope) {
+            [Maybe<[?]>] firstInStack = \.scopeStack:atIndex \[Natural]:as ##0##;
+            \firstInStack:isOrElse *([ScopeLayer] firstScope) {
+               [Index<[DainaObjectDeclaration]>] firstScopeLocalObjects = \firstScope:localObjects;
                [DainaType] localObjectType = \localObjectDeclaration:type;
                \localObjectType:analyze ^;
                \localObjectType:set \:convertInferredToMethodGeneric \localObjectType:get;
                \localObjectDeclaration:inferType localObjectType;
-               \firstScope:set (\identifier:content) \[Maybe<[?]>]:as localObjectDeclaration;
+               \firstScopeLocalObjects:set (\identifier:content) \[Maybe<[?]>]:as localObjectDeclaration;
             } *{
                \:addError \[Error]:internalInconsistency \[String]:as ##scope not pushed##;
             };
