@@ -1915,6 +1915,7 @@ import std.stdio;writeln("B::");
       )
    [Variable<[Maybe<[DainaType]>]>] evaluatedType
    [Variable<[Maybe<[DainaType]>]>] inferredType
+   [Variable<[Boolean]>] analyzed
 
    [DainaType] outputType
    [[[List<[DainaExpression]>]->]->] ifStatementGroup
@@ -1960,6 +1961,7 @@ import std.stdio;writeln("B::");
       \$~base;
       .evaluatedType = \[Variable<[?]>]:as \[Maybe<[DainaType]>]:nothing;
       .inferredType = \[Variable<[?]>]:as \[Maybe<[DainaType]>]:nothing;
+      .analyzed = \[Variable<[?]>]:as \[Boolean]:false;
 
       .ifStatementGroup = *([[List<[DainaExpression]>]->]get){};
       .ifDataSegment = *([]a){};
@@ -2715,6 +2717,10 @@ import std.stdio;writeln("B::");
    }
 
    ++ analyze *([DainaAnalyzerScope<[DainaExpression]>] analyzer) {
+      [Boolean] analyzed = \.analyzed:get;
+      \analyzed:ifOrElse *{} *{
+      
+      \.analyzed:set \[Boolean]:true;
       [[DainaType]->] determineType = *([DainaType] type) {
          \.evaluatedType:set \[Maybe<[DainaType]>]:as type;
       };
@@ -3007,6 +3013,8 @@ import std.stdio;writeln("B::");
             \do;
          };
       };
+
+      };
    }
 
    - indexMethodGenerics *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [[DainaTypeEnum<['A]>]->['A]] input, [SourcePosition] inputSource, [[DainaTypeEnum<['A]>]->['A]] expected, [Index<[[DainaTypeEnum<['A]>]->['A]]>] indexedGenerics) {
@@ -3126,9 +3134,16 @@ import std.stdio;writeln("B::");
    } -> instantiatedType
 
    - findMethod *([DainaAnalyzerScope<[DainaExpression]>] analyzer, [DainaType] owner, [DainaGeneralIdentifier] methodID, [Maybe<[List<[DainaType]>]>] inputTypes, [[DainaClassMethod<[DainaExpression]>]->[Boolean]] chooseMethod) -> [Maybe<[Method<[?:]>]>] {
+      \[Debug]:log \methodID:content;
+                  \[Debug]:log (\[String]:as ## ==> ##);
+                  \[Debug]:log \owner:description;
+                  \[Debug]:log (\[String]:as ##\n##);
       [DainaClassIdentifier] rootClass = \(\owner:get) [:[DainaTypeEnum<[]>]] {
          \$~> \[DainaTypeEnum<[]>]:default *->[DainaClassIdentifier]{
-            @\[Debug]:log \owner:description;
+                     \[Debug]:log \methodID:content;
+                  \[Debug]:log (\[String]:as ## --> ##);
+                  \[Debug]:log \owner:description;
+                  \[Debug]:log (\[String]:as ##\n##);
             \analyzer:addError (\[Error]:requiresConcreteClassToReferenceClassMethod (\methodID:position));
          }-> \[DainaClassIdentifier]:base;
          |++ classAndGenerics *([DainaClassIdentifier] id, [List<[[DainaTypeEnum<['A]>]->['A]]>] generics) -> id
@@ -3150,6 +3165,8 @@ import std.stdio;writeln("B::");
       [Maybe<[DainaClassMethod<[DainaExpression]>]>] fromThisClassOwner = \analyzer:findClassMethod rootClass classID methodID inputTypes chooseMethod;
       [Variable<[?]>] foundMethod = \[Variable<[?]>]:as \[Maybe<[Method<[?:]>]>]:nothing;
       \fromThisClassOwner:isOrElse *([DainaClassMethod<[DainaExpression]>] ownerMethod) {
+         [DainaExpression] methodExpression = \ownerMethod:methodExpression;
+         \methodExpression:analyze analyzer;
          [DainaType] instantiatedMethodType = \analyzer:instantiateWithGenerics (\ownerMethod:type) classID generics;
          \foundMethod:set \[Maybe<[Method<[?:]>]>]:as [:[Method<[?:]>]] {
             |++ method *->ownerMethod
